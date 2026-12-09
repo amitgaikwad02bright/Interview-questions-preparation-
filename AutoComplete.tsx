@@ -217,7 +217,7 @@ export default function AutoComplete() {
   };
 
   // Abort any request still running when the component unmounts.
-  useEffect(() => abortInFlight, []);
+  seEffect(() => () => controllerRef.current?.abort(), [])
 
   // Keep the highlighted row visible when the list is long.
   useEffect(() => {
