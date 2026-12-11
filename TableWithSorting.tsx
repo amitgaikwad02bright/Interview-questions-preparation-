@@ -1,10 +1,13 @@
 import { useMemo, useState, type CSSProperties } from "react";
 
 type SortDirection = "asc" | "desc" | ""
+// One row in the table; column names below must be keys of this type.
 type Row = { id: number; name: string; amount: number; status: string; date: string }
 type SortType = "string" | "number" | "date"
+// A null sort state means the original row order is shown.
 type SortState = { column: keyof Row; direction: Exclude<SortDirection, ""> } | null
 
+// The example data stays unchanged so clearing sorting restores its original order.
 const rows: Row[] = [
   { id: 1, name: "Acme Ltd", amount: 1200.5, status: "Settled", date: "2026-12-01" },
   { id: 2, name: "Bright Co", amount: 90, status: "Pending", date: "2026-11-28" },
@@ -21,12 +24,13 @@ const columns: Array<{ name: keyof Row; title: string; type: SortType }> = [
 
 function compareValues(left: unknown, right: unknown, dataType: SortType): number {
     if (dataType === "number") {
+        // Convert numeric strings too, while treating nullish and invalid values as missing.
         const leftNumber = left == null ? Number.NaN : Number(left)
         const rightNumber = right == null ? Number.NaN : Number(right)
         const leftMissing = Number.isNaN(leftNumber)
         const rightMissing = Number.isNaN(rightNumber)
 
-        // Keep null, undefined, and invalid numeric values at the end in either direction.
+        // Return a positive result for a missing left value so missing values stay last.
         if (leftMissing || rightMissing) {
             return leftMissing === rightMissing ? 0 : leftMissing ? 1 : -1
         }
@@ -35,7 +39,7 @@ function compareValues(left: unknown, right: unknown, dataType: SortType): numbe
     }
 
     if (dataType === "date") {
-        // yyyy-mm-dd strings sort lexicographically in calendar order.
+        // Fixed-width yyyy-mm-dd strings sort lexicographically in calendar order.
         return String(left).localeCompare(String(right))
     }
 
@@ -46,6 +50,7 @@ export default function TableWithSorting() {
 
     const [sort, setSort] = useState<SortState>(null)
 
+    // Recalculate rows only when the active column or direction changes.
     const sortedData = useMemo(() => {
         if (!sort) return rows
 
@@ -58,7 +63,7 @@ export default function TableWithSorting() {
             const left = a[sort.column]
             const right = b[sort.column]
 
-            // Missing numeric values stay last; reverse only comparisons between valid values.
+            // Do not reverse missing-value placement when switching to descending order.
             if (column.type === "number" && (left == null || right == null || Number.isNaN(Number(left)) || Number.isNaN(Number(right)))) {
                 return comparison
             }
@@ -68,6 +73,7 @@ export default function TableWithSorting() {
     }, [sort])
 
     const onColumnSortingClick = (columnName: keyof Row) => {
+        // Cycle this column through ascending, descending, then the original unsorted order.
         const direction: SortDirection = sort?.column !== columnName
             ? "asc"
             : sort.direction === "asc"
@@ -79,6 +85,7 @@ export default function TableWithSorting() {
 
     return <div style={styles.container}>
         <table style={styles.table}>
+            {/* A row is required inside the table header section. */}
             <thead>
                 <tr>{
                     columns.map(c => (
